@@ -37,6 +37,11 @@ def test_aadhaar_requires_valid_checksum():
     assert "PII_AADHAAR" not in ids(f"aadhaar {bad}")
 
 
+def test_aadhaar_not_matched_inside_uuid():
+    # The RFC example UUID's last segment is 12 digits and passes Verhoeff.
+    assert "PII_AADHAAR" not in ids("id 123e4567-e89b-12d3-a456-426614174000")
+
+
 def test_pan():
     assert "PII_PAN_IN" in ids("PAN ABCPE1234F")
     assert "PII_PAN_IN" not in ids("code ABCZE1234F")  # 4th letter invalid

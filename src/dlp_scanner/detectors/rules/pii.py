@@ -32,7 +32,9 @@ PHONE_IN = DetectionRule(
 AADHAAR = DetectionRule(
     rule_id="PII_AADHAAR",
     rule_name="Aadhaar number",
-    pattern=re.compile(r"(?<!\d)[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?!\d)"),
+    # (?<![\w-]) / (?![\w-]): don't match inside longer dashed or alphanumeric
+    # tokens such as UUID segments, where 12 digits can pass Verhoeff by chance.
+    pattern=re.compile(r"(?<![\w-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\w-])"),
     base_score=0.8,
     context_keywords=("aadhaar", "aadhar", "uidai", "uid"),
     validator=verhoeff_ok,
