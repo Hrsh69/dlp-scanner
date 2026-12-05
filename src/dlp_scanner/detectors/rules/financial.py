@@ -10,9 +10,9 @@ VISA = DetectionRule(
     rule_name="Visa card number",
     pattern=re.compile(r"\b4\d{3}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b"),
     base_score=0.6,
-    context_keywords=["card", "visa", "cc", "payment", "credit"],
+    context_keywords=("card", "visa", "cc", "payment", "credit"),
     validator=luhn_ok,
-    compliance_frameworks=["PCI-DSS"],
+    compliance_frameworks=("PCI-DSS",),
 )
 
 RULES: list[DetectionRule] = [VISA]
