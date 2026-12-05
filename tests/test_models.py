@@ -6,12 +6,24 @@ from dlp_scanner.models import DetectionRule, DetectorMatch
 
 
 def make_rule(**kw):
-    defaults = dict(rule_id="X", rule_name="x", pattern=re.compile("x"), base_score=0.5)
+    defaults = {
+        "rule_id": "X",
+        "rule_name": "x",
+        "pattern": re.compile("x"),
+        "base_score": 0.5,
+    }
     return DetectionRule(**{**defaults, **kw})
 
 
 def make_match(**kw):
-    defaults = dict(rule_id="X", rule_name="x", start=0, end=1, matched_text="s", score=0.5)
+    defaults = {
+        "rule_id": "X",
+        "rule_name": "x",
+        "start": 0,
+        "end": 1,
+        "matched_text": "s",
+        "score": 0.5,
+    }
     return DetectorMatch(**{**defaults, **kw})
 
 

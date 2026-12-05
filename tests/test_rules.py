@@ -22,6 +22,7 @@ def aadhaar(payload="23456789012"):
 
 # --- PII ---------------------------------------------------------------
 
+
 def test_email():
     assert "PII_EMAIL" in ids("reach me at first.last+tag@sub.example.co.in please")
     assert "PII_EMAIL" not in ids("not an email: @handle or user@")
@@ -49,7 +50,9 @@ def test_ssn():
 
 def test_phone_scores_low_without_context_and_higher_with():
     det = PatternDetector(all_rules())
-    plain = [m for m in det.detect("order 9876543210 shipped") if m.rule_id == "PII_PHONE_IN"]
+    plain = [
+        m for m in det.detect("order 9876543210 shipped") if m.rule_id == "PII_PHONE_IN"
+    ]
     ctx = [m for m in det.detect("mobile: 9876543210") if m.rule_id == "PII_PHONE_IN"]
     assert plain[0].score == pytest.approx(0.4)
     assert ctx[0].score == pytest.approx(0.6)
@@ -57,13 +60,16 @@ def test_phone_scores_low_without_context_and_higher_with():
 
 # --- Credentials ---------------------------------------------------------
 
+
 def test_aws_key():
     assert "CRED_AWS_ACCESS_KEY" in ids("key " + "AKIA" + "IOSFODNN7EXAMPLE")
     assert "CRED_AWS_ACCESS_KEY" not in ids("AKIA" + "SHORT")
 
 
 def test_github_token():
-    assert "CRED_GITHUB_TOKEN" in ids("t=" + "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6")
+    assert "CRED_GITHUB_TOKEN" in ids(
+        "t=" + "ghp_" + "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6"
+    )
 
 
 def test_slack_token():
@@ -84,29 +90,39 @@ def test_private_key_header():
     assert "CRED_PRIVATE_KEY" in ids("-----BEGIN " + "PRIVATE KEY" + "-----")
 
 
-@pytest.mark.parametrize("line", [
-    'password = "Sup3rS3cretValue99"',
-    "DB_PASSWORD=hunter2hunter2xx",
-    "client_secret: abc123def456ghi",
-    "api-key = 'k3y9876543210zz'",
-    "refresh_token=Tok3nValue12345",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        'password = "Sup3rS3cretValue99"',
+        "DB_PASSWORD=hunter2hunter2xx",
+        "client_secret: abc123def456ghi",
+        "api-key = 'k3y9876543210zz'",
+        "refresh_token=Tok3nValue12345",
+    ],
+)
 def test_generic_secret_positive(line):
     assert "CRED_GENERIC_SECRET" in ids(line)
 
 
-@pytest.mark.parametrize("line", [
-    "password = os.environ",
-    "token = request_token_value",
-    "password = changeme",
-    "password: str = None",
-    "tokenizer = BertTokenizer12345",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "password = os.environ",
+        "token = request_token_value",
+        "password = changeme",
+        "password: str = None",
+        "tokenizer = BertTokenizer12345",
+    ],
+)
 def test_generic_secret_negative(line):
     assert "CRED_GENERIC_SECRET" not in ids(line)
 
 
 def test_generic_secret_reports_only_the_value():
     text = 'password = "Sup3rS3cretValue99"'
-    m = next(m for m in PatternDetector(all_rules()).detect(text) if m.rule_id == "CRED_GENERIC_SECRET")
+    m = next(
+        m
+        for m in PatternDetector(all_rules()).detect(text)
+        if m.rule_id == "CRED_GENERIC_SECRET"
+    )
     assert text[m.start : m.end] == "Sup3rS3cretValue99"

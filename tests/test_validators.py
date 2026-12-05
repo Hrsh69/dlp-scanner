@@ -1,6 +1,11 @@
 import pytest
 
-from dlp_scanner.detectors.validators import luhn_ok, secret_value_ok, ssn_ok, verhoeff_ok
+from dlp_scanner.detectors.validators import (
+    luhn_ok,
+    secret_value_ok,
+    ssn_ok,
+    verhoeff_ok,
+)
 
 
 @pytest.mark.parametrize(
@@ -49,8 +54,17 @@ def test_ssn_valid(value):
     assert ssn_ok(value) is True
 
 
-@pytest.mark.parametrize("value", ["000-12-3456", "666-12-3456", "900-12-3456",
-                                   "123-00-6789", "123-45-0000", "12-345-678"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "000-12-3456",
+        "666-12-3456",
+        "900-12-3456",
+        "123-00-6789",
+        "123-45-0000",
+        "12-345-678",
+    ],
+)
 def test_ssn_invalid(value):
     assert ssn_ok(value) is False
 

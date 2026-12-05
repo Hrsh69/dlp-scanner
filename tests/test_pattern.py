@@ -1,6 +1,6 @@
-from dlp_scanner.detectors.pattern import PatternDetector
 import re
 
+from dlp_scanner.detectors.pattern import PatternDetector
 from dlp_scanner.detectors.rules.financial import RULES
 from dlp_scanner.models import DetectionRule
 
