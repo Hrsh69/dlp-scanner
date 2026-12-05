@@ -53,3 +53,19 @@ def test_invalid_span_rejected():
 
 def test_matched_text_not_in_repr():
     assert "TOPSECRET" not in repr(make_match(matched_text="TOPSECRET"))
+
+
+def test_severity_defaults_to_medium_and_is_validated():
+    assert make_rule().severity == "medium"
+    assert make_match().severity == "medium"
+    with pytest.raises(ValueError):
+        make_rule(severity="urgent")
+    with pytest.raises(ValueError):
+        make_match(severity="urgent")
+
+
+def test_every_builtin_rule_has_a_valid_severity():
+    from dlp_scanner.detectors.registry import all_rules
+    from dlp_scanner.models import SEVERITIES
+
+    assert all(r.severity in SEVERITIES for r in all_rules())

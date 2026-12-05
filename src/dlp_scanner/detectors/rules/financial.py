@@ -13,6 +13,7 @@ VISA = DetectionRule(
     context_keywords=("card", "visa", "cc", "payment", "credit"),
     validator=luhn_ok,
     compliance_frameworks=("PCI-DSS",),
+    severity="high",
 )
 
 RULES: list[DetectionRule] = [VISA]

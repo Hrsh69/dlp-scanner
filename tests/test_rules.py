@@ -32,7 +32,7 @@ def test_aadhaar_requires_valid_checksum():
     good = aadhaar()
     assert "PII_AADHAAR" in ids(f"aadhaar {good}")
     spaced = f"{good[:4]} {good[4:8]} {good[8:]}"
-    assert "PII_AADHAAR" in ids(f"uid: {spaced}")
+    assert "PII_AADHAAR" in ids(f"Aadhaar: {spaced}")
     bad = good[:-1] + str((int(good[-1]) + 1) % 10)
     assert "PII_AADHAAR" not in ids(f"aadhaar {bad}")
 
@@ -131,3 +131,25 @@ def test_generic_secret_reports_only_the_value():
         if m.rule_id == "CRED_GENERIC_SECRET"
     )
     assert text[m.start : m.end] == "Sup3rS3cretValue99"
+
+
+def test_aadhaar_needs_context_to_clear_the_default_threshold():
+    from dlp_scanner.engine import Engine
+
+    good = aadhaar()
+    assert Engine().analyze(f"reference {good}") == []
+    assert [m.rule_id for m in Engine().analyze(f"aadhaar {good}")] == ["PII_AADHAAR"]
+
+
+def test_random_twelve_digit_ids_do_not_flood_findings():
+    # ~10% of random 12-digit numbers pass Verhoeff; none may be reported
+    # without context. (Regression: found by scanning a synthetic log.)
+    import random
+
+    from dlp_scanner.engine import Engine
+
+    rng = random.Random(1)
+    text = "\n".join(
+        f"request id={rng.randrange(2 * 10**11, 10**12)} ok" for _ in range(5000)
+    )
+    assert Engine().analyze(text) == []

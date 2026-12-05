@@ -12,6 +12,7 @@ AWS_ACCESS_KEY = DetectionRule(
     base_score=0.95,
     context_keywords=("aws", "access_key"),
     compliance_frameworks=("SOC2",),
+    severity="critical",
 )
 
 GITHUB_TOKEN = DetectionRule(
@@ -20,6 +21,7 @@ GITHUB_TOKEN = DetectionRule(
     pattern=re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
     base_score=0.95,
     compliance_frameworks=("SOC2",),
+    severity="critical",
 )
 
 SLACK_TOKEN = DetectionRule(
@@ -28,6 +30,7 @@ SLACK_TOKEN = DetectionRule(
     pattern=re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
     base_score=0.9,
     compliance_frameworks=("SOC2",),
+    severity="critical",
 )
 
 GOOGLE_API_KEY = DetectionRule(
@@ -36,6 +39,7 @@ GOOGLE_API_KEY = DetectionRule(
     pattern=re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
     base_score=0.9,
     compliance_frameworks=("SOC2",),
+    severity="high",
 )
 
 JWT = DetectionRule(
@@ -47,6 +51,7 @@ JWT = DetectionRule(
     base_score=0.85,
     context_keywords=("bearer", "authorization"),
     compliance_frameworks=("SOC2",),
+    severity="high",
 )
 
 PRIVATE_KEY = DetectionRule(
@@ -57,6 +62,7 @@ PRIVATE_KEY = DetectionRule(
     ),
     base_score=0.99,
     compliance_frameworks=("SOC2",),
+    severity="critical",
 )
 
 # Matches `password = "value"`, `client_secret: value`, `API_KEY=value`, ...
@@ -75,6 +81,7 @@ GENERIC_SECRET = DetectionRule(
     validator=secret_value_ok,
     compliance_frameworks=("SOC2",),
     value_group="value",
+    severity="high",
 )
 
 RULES: list[DetectionRule] = [

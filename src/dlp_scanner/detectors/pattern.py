@@ -62,4 +62,5 @@ class PatternDetector:
                     score=boosted_score(rule.base_score, found, self._boost),
                     context_keywords=found,
                     compliance_frameworks=rule.compliance_frameworks,
+                    severity=rule.severity,
                 )

@@ -84,4 +84,5 @@ class EntropyDetector:
                 score=boosted_score(self._base_score, found, self._boost),
                 context_keywords=found,
                 compliance_frameworks=("SOC2",),
+                severity="medium",
             )
