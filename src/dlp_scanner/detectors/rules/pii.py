@@ -5,13 +5,14 @@ import re
 from dlp_scanner.detectors.validators import ssn_ok, verhoeff_ok
 from dlp_scanner.models import DetectionRule
 
-# Lookbehind (instead of \b) so the engine only starts at the beginning of a
+# (?!git@) skips SSH remotes such as git@github.com:org/repo.git, which are not
+# mailboxes. Lookbehind (instead of \b) so the engine only starts at the beginning of a
 # run of local-part characters: linear time even on huge unbroken strings.
 EMAIL = DetectionRule(
     rule_id="PII_EMAIL",
     rule_name="Email address",
     pattern=re.compile(
-        r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"
+        r"(?<![A-Za-z0-9._%+-])(?!git@)[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"
     ),
     base_score=0.7,
     context_keywords=("email", "e-mail", "mail", "contact"),

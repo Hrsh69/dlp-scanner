@@ -28,6 +28,11 @@ def test_email():
     assert "PII_EMAIL" not in ids("not an email: @handle or user@")
 
 
+def test_ssh_remote_is_not_an_email():
+    assert "PII_EMAIL" not in ids("git remote add origin git@github.com:org/repo.git")
+    assert "PII_EMAIL" in ids("mail gitlab@corp.in and git.admin@corp.in")
+
+
 def test_aadhaar_requires_valid_checksum():
     good = aadhaar()
     assert "PII_AADHAAR" in ids(f"aadhaar {good}")
