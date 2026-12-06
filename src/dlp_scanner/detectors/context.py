@@ -23,15 +23,25 @@ def find_keywords(
     keywords: tuple[str, ...],
     window: int = 60,
 ) -> tuple[str, ...]:
-    """Return the keywords found within `window` chars either side of a match.
+    """Return the keywords found near a match, on the same line.
 
-    The matched span itself is excluded, so a value like ``email@x.com``
-    doesn't boost itself.
+    Looks up to `window` characters either side of the match but never past
+    the start or end of its line: a keyword on a neighbouring line says
+    nothing about this value (an unrelated "password" line above a random
+    token used to promote it to a finding). The matched span itself is
+    excluded, so a value like ``email@x.com`` doesn't boost itself.
     """
     if not keywords:
         return ()
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    if line_end == -1:
+        line_end = len(text)
     regex = _keyword_regex(tuple(keywords))
-    surrounding = (text[max(0, start - window) : start], text[end : end + window])
+    surrounding = (
+        text[max(line_start, start - window) : start],
+        text[end : min(line_end, end + window)],
+    )
     seen = {m.group().lower() for part in surrounding for m in regex.finditer(part)}
     return tuple(k for k in keywords if k.lower() in seen)
 

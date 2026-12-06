@@ -43,3 +43,20 @@ def test_boosted_score():
     assert boosted_score(0.6, ("card",)) == 0.8
     assert boosted_score(0.6, ()) == 0.6
     assert boosted_score(0.95, ("card",)) == 1.0
+
+
+def test_keywords_on_other_lines_do_not_count():
+    text = "password rotated yesterday\nvalue 4111\nthanks, card closed"
+    start = text.index("4111")
+    assert find_keywords(text, start, start + 4, ("password", "card")) == ()
+
+
+def test_keyword_on_the_same_line_still_counts_in_multiline_text():
+    text = "unrelated\ncard 4111 here\nunrelated"
+    start = text.index("4111")
+    assert find_keywords(text, start, start + 4, ("card",)) == ("card",)
+
+
+def test_match_on_first_and_last_line():
+    assert find_keywords("card 4111", 5, 9, ("card",)) == ("card",)
+    assert find_keywords("x\n4111 card", 2, 6, ("card",)) == ("card",)
