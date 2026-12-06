@@ -85,6 +85,12 @@ def test_google_key():
     assert "CRED_GOOGLE_API_KEY" in ids("k=" + "AIza" + "S" * 35)
 
 
+def test_google_key_may_end_with_a_dash():
+    # Found by the evaluation: a trailing \b cannot match after "-".
+    assert "CRED_GOOGLE_API_KEY" in ids("k=" + "AIza" + "S" * 34 + "-")
+    assert "CRED_GOOGLE_API_KEY" in ids("k=" + "AIza" + "S" * 34 + "-" + " next")
+
+
 def test_jwt():
     token = "eyJ" + "a" * 10 + "." + "eyJ" + "b" * 10 + "." + "c" * 10
     assert "CRED_JWT" in ids("Authorization: Bearer " + token)

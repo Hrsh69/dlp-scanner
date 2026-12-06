@@ -36,7 +36,8 @@ SLACK_TOKEN = DetectionRule(
 GOOGLE_API_KEY = DetectionRule(
     rule_id="CRED_GOOGLE_API_KEY",
     rule_name="Google API key",
-    pattern=re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    # (?!...) not \b: a key ending in "-" has no word boundary after it.
+    pattern=re.compile(r"\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"),
     base_score=0.9,
     compliance_frameworks=("SOC2",),
     severity="high",
