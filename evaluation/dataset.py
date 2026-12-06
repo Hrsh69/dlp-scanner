@@ -119,6 +119,19 @@ POSITIVES: tuple[Positive, ...] = (
             ("{v}", False),
         ),
     ),
+    # No format of its own: found only by randomness, and only next to a keyword.
+    Positive(
+        "CRED_HIGH_ENTROPY",
+        g.opaque_token,
+        (
+            ("signing secret {v}", True),
+            ("Authorization: Basic {v}", True),
+            ("the api key is {v}", True),
+            ("credential {v}", True),
+            ("ref {v}", False),
+            ("{v}", False),
+        ),
+    ),
     Positive(
         "CRED_AWS_ACCESS_KEY",
         g.aws_key,

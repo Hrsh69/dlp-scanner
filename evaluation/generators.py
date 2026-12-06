@@ -156,6 +156,19 @@ def secret_value(rng: random.Random) -> tuple[str, str]:
     return rng.choice(["hunter2", "admin123", "pass1234", "qwerty9"]), "short password"
 
 
+def opaque_token(rng: random.Random) -> str:
+    """A random-looking credential with no fixed prefix (API signing secret, basic-auth
+    blob, session token): 32-48 chars containing upper, lower and digits."""
+    while True:
+        value = _s(rng, rng.randrange(32, 49), ALNUM + "+/")
+        if (
+            any(c.isupper() for c in value)
+            and any(c.islower() for c in value)
+            and any(c.isdigit() for c in value)
+        ):
+            return value
+
+
 SECRET_KEYS = (
     "password",
     "API_KEY",

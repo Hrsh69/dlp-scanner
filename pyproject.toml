@@ -25,3 +25,8 @@ dlp-scan = "dlp_scanner.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dlp_scanner"]
+
+[tool.pytest.ini_options]
+# The evaluation/ package lives at the repository root, outside src/.
+pythonpath = ["."]
+testpaths = ["tests"]

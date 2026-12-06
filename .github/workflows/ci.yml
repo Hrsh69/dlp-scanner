@@ -26,10 +26,10 @@ jobs:
           pip install -e ".[dev]"
       - name: Lint
         run: |
-          ruff check src tests
-          ruff format --check src tests
+          ruff check src tests evaluation
+          ruff format --check src tests evaluation
       - name: Type check
-        run: mypy src
+        run: mypy src evaluation
       - name: Test
         run: pytest -q
       - name: Smoke-test the CLI

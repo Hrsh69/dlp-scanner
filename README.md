@@ -33,14 +33,13 @@ dlp-scan scan path/to/project
 ```text
 [HIGH    ] app/config/prod.env:2:14  Hardcoded secret assignment (CRED_GENERIC_SECRET)  score=0.60  **************ue99
 [CRITICAL] app/config/prod.env:3:19  AWS access key ID (CRED_AWS_ACCESS_KEY)  score=1.00  ****************MPLE
-[LOW     ] app/customers.csv:2:7  Email address (PII_EMAIL)  score=0.90  *************
-[LOW     ] app/customers.csv:2:21  Indian mobile number (PII_PHONE_IN)  score=0.60  **********
-[HIGH    ] app/customers.csv:2:32  Visa card number (FIN_CREDIT_CARD_VISA)  score=0.80  ***************6467
+[LOW     ] app/customers.csv:2:7  Email address (PII_EMAIL)  score=0.70  *************
+[HIGH    ] app/customers.csv:2:32  Visa card number (FIN_CREDIT_CARD_VISA)  score=0.60  ***************6467
 [LOW     ] app/customers.csv:3:7  Email address (PII_EMAIL)  score=0.70  *************
 
 Scanned 3 file(s); skipped 1 (binary: 1)
-6 finding(s): critical 1, high 2, low 3
-Compliance: DPDP 3, GDPR 3, CCPA 2, SOC2 2, PCI-DSS 1
+5 finding(s): critical 1, high 2, low 2
+Compliance: CCPA 2, DPDP 2, GDPR 2, SOC2 2, PCI-DSS 1
 ```
 
 Values are never printed in full. A card shows only its last four digits, and anything shorter than
@@ -88,7 +87,8 @@ Directories skipped by default: `.git`, `.hg`, `.svn`, `.idea`, `.venv`, `venv`,
 2. **Validation:** a checksum or sanity check rejects look-alikes: Luhn for cards, Verhoeff for
    Aadhaar, issuance rules for US SSNs, a shape check for hard-coded secrets.
 3. **Context score:** each rule has a base score. If one of its keywords (for example `card`,
-   `aadhaar`, `mobile`) appears within 60 characters, the score rises by 0.2.
+   `aadhaar`, `mobile`) appears within 60 characters of the value **on the same line**, the score rises by 0.2. (A keyword on a
+   neighbouring line used to count; the [evaluation](docs/EVALUATION.md) showed that it created false positives.)
 4. **Threshold:** findings below `min_score` are dropped. Weak rules such as phone numbers and
    Aadhaar numbers have base scores *below* the default threshold on purpose: roughly 1 in 10
    random 12-digit numbers passes the Aadhaar checksum, so they are only reported with context.
@@ -121,6 +121,23 @@ when a keyword is nearby.
 | `CRED_PRIVATE_KEY` | Private key header | critical | 0.99 | no | SOC2 |
 | `CRED_GENERIC_SECRET` | Hardcoded secret assignment | high | 0.60 | no | SOC2 |
 | `CRED_HIGH_ENTROPY` | High-entropy string (unstructured secrets) | medium | 0.45 | yes | SOC2 |
+
+## Accuracy
+
+Measured on a labelled synthetic benchmark (three held-out seeds, about 2,000 sensitive values and
+3,900 look-alike lines each):
+
+| | Precision | Recall | F1 |
+|---|---|---|---|
+| Before the evaluation-driven fixes | 0.922 | 0.899 | 0.910 |
+| **Current** | **0.987** | **0.898** | **0.940** |
+
+The evaluation found five real bugs and weaknesses, including hard-coded secrets in JSON and Python
+dicts being missed entirely and context leaking between lines, and false positives fell by about
+85%. Recall did not improve and is capped near 0.90 by design. **The benchmark is synthetic and
+written by the scanner's author, so it guards against regressions but does not prove real-world
+accuracy.** Per-rule results, the full list of known weaknesses, the method and how to reproduce it
+are in [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Output formats
 
@@ -168,10 +185,13 @@ A tool that handles secrets should not leak them or be steerable by what it scan
 Known limitations:
 
 * Plain-text files only (UTF-8 and UTF-16). Binary files are skipped and counted.
-* Detection is regex plus checksum plus context heuristics. It will have false positives and false
-  negatives, and **precision and recall have not been measured on a labelled dataset yet**.
+* Detection is regex plus checksum plus context heuristics, so it has false positives and false
+  negatives. On a synthetic benchmark it reaches precision 0.99 and recall 0.90 (see
+  [Accuracy](#accuracy)); **accuracy on real-world data has not been measured**.
+* Aadhaar numbers, Indian mobile numbers and unlabelled random tokens are only reported when a
+  keyword such as `aadhaar` or `mobile` is on the same line. A bare one is missed, by design.
 * Only 16-digit Visa cards are detected, and context keywords are English.
-* A context keyword on a nearby line can raise a score (a CSV header can lift the values below it).
+* Context is per line: a header line (such as a CSV `phone` column) does not boost the values below it.
 * Tested on Linux and macOS only.
 
 Not implemented yet (the package layout has empty placeholders for these):
@@ -186,8 +206,9 @@ Not implemented yet (the package layout has empty placeholders for these):
 ```bash
 pip install -e ".[dev]"
 pytest -q
-ruff check src tests && ruff format --check src tests
-mypy src
+ruff check src tests evaluation && ruff format --check src tests evaluation
+mypy src evaluation
+python -m evaluation.run --seed 2026    # accuracy report (see docs/EVALUATION.md)
 ```
 
 Fake secrets in tests are assembled from parts at runtime so the repository never contains a
@@ -207,6 +228,7 @@ src/dlp_scanner/
   extractors/plaintext.py text reading, binary and size checks
   scanners/file_scanner.py directory walk, symlink and special-file handling
   reporters/              console, json, csv, sarif
+evaluation/               seeded benchmark: generators, look-alikes, metrics (not installed)
 ```
 
-Releasing: see [docs/RELEASING.md](docs/RELEASING.md).
+Accuracy evaluation: see [docs/EVALUATION.md](docs/EVALUATION.md). Releasing: see [docs/RELEASING.md](docs/RELEASING.md).

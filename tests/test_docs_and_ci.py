@@ -63,7 +63,7 @@ def test_ci_workflow_runs_the_quality_gates():
     assert "package" in workflow["jobs"]
 
 
-@pytest.mark.parametrize("name", ["RELEASING.md"])
+@pytest.mark.parametrize("name", ["RELEASING.md", "EVALUATION.md"])
 def test_linked_docs_exist(name):
     assert (ROOT / "docs" / name).is_file()
     assert f"docs/{name}" in README

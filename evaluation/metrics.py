@@ -111,12 +111,12 @@ def evaluate(documents: list[Document], engine: Engine | None = None) -> Report:
             if i in used:
                 continue
             report.per_rule[p.rule_id].fp += 1
-            neg = next(
+            where = next(
                 (n for n in doc.negatives if _overlaps(p.start, p.end, n.start, n.end)),
                 None,
             )
-            if neg is not None:
-                report.fp_by_category[neg.category] += 1
+            if where is not None:
+                report.fp_by_category[where.category] += 1
             else:
                 report.fp_by_category[
                     "(extra finding on a line with a real value)"
