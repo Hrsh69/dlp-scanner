@@ -5,6 +5,8 @@ build-backend = "hatchling.build"
 [project]
 name = "dlp-scanner"
 version = "0.1.0"
+description = "Scan files for PII, financial data and secrets, with context-aware scoring and SARIF output."
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "typer>=0.12",

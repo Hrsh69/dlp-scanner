@@ -1,0 +1,12 @@
+# Settings used when dlp-scanner scans its own repository (CI runs this).
+# See the README for every option.
+
+# tests/ deliberately contains fake cards, SSNs and tokens as test data.
+exclude_dirs: [tests]
+
+# Documented example values in source comments, the README and the CI workflow.
+allowlist:
+  - "4111111111111111"   # well-known Visa test number (docstrings, README)
+  - "4539148803436467"   # README worked example
+  - "email@x.com"
+  - "a@b.com"
