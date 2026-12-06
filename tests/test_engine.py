@@ -60,6 +60,13 @@ def test_invalid_min_score():
         Engine(min_score=1.5)
 
 
+def test_overlap_prefers_the_more_severe_rule_even_with_a_lower_score():
+    entropy = DetectorMatch("E", "e", 0, 10, "x" * 10, 0.65, severity="medium")
+    secret = DetectorMatch("S", "s", 0, 10, "x" * 10, 0.60, severity="high")
+    assert [m.rule_id for m in resolve_overlaps([entropy, secret])] == ["S"]
+    assert [m.rule_id for m in resolve_overlaps([secret, entropy])] == ["S"]
+
+
 def test_resolve_overlaps_tie_breaks():
     a = DetectorMatch("A", "a", 0, 10, "x" * 10, 0.7)
     b = DetectorMatch("B", "b", 5, 20, "y" * 15, 0.7)  # same score, longer

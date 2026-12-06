@@ -66,7 +66,8 @@ PRIVATE_KEY = DetectionRule(
     severity="critical",
 )
 
-# Matches `password = "value"`, `client_secret: value`, `API_KEY=value`, ...
+# Matches `password = "value"`, `client_secret: value`, `API_KEY=value`, and the
+# quoted-key forms used by JSON and Python dicts: `"password": "value"`.
 # Only the value (group "value") is reported, so redaction keeps the key name.
 GENERIC_SECRET = DetectionRule(
     rule_id="CRED_GENERIC_SECRET",
@@ -75,7 +76,7 @@ GENERIC_SECRET = DetectionRule(
         r"(?<![A-Za-z0-9])"
         r"(?:api[_-]?key|secret(?:[_-]?key)?|(?:access|auth|refresh)?[_-]?token"
         r"|passwd|password|pwd)"
-        r"(?![A-Za-z0-9])[ \t]*[:=][ \t]*['\"]?(?P<value>[A-Za-z0-9/+_\-]{8,})",
+        r"(?![A-Za-z0-9])['\"]?[ \t]*[:=][ \t]*['\"]?(?P<value>[A-Za-z0-9/+_\-]{8,})",
         re.IGNORECASE,
     ),
     base_score=0.6,

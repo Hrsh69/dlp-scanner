@@ -114,6 +114,11 @@ def test_private_key_header():
         "client_secret: abc123def456ghi",
         "api-key = 'k3y9876543210zz'",
         "refresh_token=Tok3nValue12345",
+        # Quoted keys (JSON, Python dicts). Found by the evaluation: these were
+        # missed 19 times out of 19.
+        '"password": "Sup3rS3cretValue99"',
+        "'client_secret': 'abc123def456ghi'",
+        '  "api_key" : "k3y9876543210zz",',
     ],
 )
 def test_generic_secret_positive(line):

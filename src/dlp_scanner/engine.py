@@ -6,15 +6,27 @@ from dlp_scanner.detectors.entropy import EntropyDetector
 from dlp_scanner.detectors.pattern import PatternDetector
 from dlp_scanner.detectors.registry import all_rules
 from dlp_scanner.models import DetectionRule, DetectorMatch
+from dlp_scanner.scoring import severity_rank
 
 
 def resolve_overlaps(matches: list[DetectorMatch]) -> list[DetectorMatch]:
     """Keep the best match per overlapping region.
 
-    Preference: higher score, then longer span, then earlier start.
+    Preference: the more severe rule, then higher score, then longer span, then
+    earlier start. Severity comes first so a specific rule (a hard-coded secret)
+    is not displaced by the generic entropy detector merely because a nearby
+    keyword gave the latter a slightly higher score.
     Result is sorted by position.
     """
-    ranked = sorted(matches, key=lambda m: (-m.score, -(m.end - m.start), m.start))
+    ranked = sorted(
+        matches,
+        key=lambda m: (
+            -severity_rank(m.severity),
+            -m.score,
+            -(m.end - m.start),
+            m.start,
+        ),
+    )
     kept: list[DetectorMatch] = []
     for m in ranked:
         if not any(m.start < k.end and k.start < m.end for k in kept):
