@@ -10,7 +10,7 @@ app = typer.Typer(help="DLP scanner")
 
 @app.callback()
 def main() -> None:
-    """Scan files, databases, and network captures for sensitive data."""
+    """Scan files for sensitive data: PII, financial data and secrets."""
 
 
 @app.command()

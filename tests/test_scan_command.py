@@ -122,3 +122,73 @@ def test_skipped_files_are_reported(tmp_path):
     (tmp_path / "ok.txt").write_text("fine\n")
     out = run(str(tmp_path)).output
     assert "Scanned 1 file(s); skipped 1 (binary: 1)" in out
+
+
+# --- report formats and --output (Milestone 3) ----------------------------------
+
+
+@pytest.mark.parametrize("fmt", ["console", "json", "csv", "sarif"])
+def test_no_format_ever_prints_raw_values(target, fmt):
+    out = run(str(target), "--format", fmt).stdout
+    for raw in (CARD, AWS, "a@b.com"):
+        assert raw not in out
+
+
+def test_json_on_stdout_is_pure_json(target):
+    import json
+
+    result = run(str(target), "--format", "json")
+    doc = json.loads(result.stdout)  # fails if any other text is mixed in
+    assert doc["summary"]["total_findings"] == 3
+    assert result.exit_code == 1  # exit codes still reflect severity
+
+
+def test_sarif_and_csv_on_stdout(target):
+    import json
+
+    assert (
+        json.loads(run(str(target), "--format", "sarif").stdout)["version"] == "2.1.0"
+    )
+    assert run(str(target), "-f", "csv").stdout.startswith("file,line,column,")
+
+
+def test_unknown_format_is_a_usage_error(target):
+    assert run(str(target), "--format", "xml").exit_code == 2
+
+
+def test_output_file_is_written_with_private_permissions(target, tmp_path):
+    import json
+    import os
+    import stat
+
+    report = tmp_path / "report.json"
+    result = run(str(target), "--format", "json", "--output", str(report))
+    assert result.exit_code == 1
+    assert json.loads(report.read_text())["summary"]["total_findings"] == 3
+    assert stat.S_IMODE(os.stat(report).st_mode) == 0o600
+    assert "Report written to" in result.stderr and result.stdout == ""
+
+
+def test_output_overwrites_and_console_file_has_no_ansi(target, tmp_path):
+    report = tmp_path / "out.txt"
+    report.write_text("stale content " * 1000)
+    run(str(target), "--output", str(report))
+    text = report.read_text()
+    assert "stale" not in text and "\x1b" not in text
+    assert "3 finding(s)" in text
+
+
+def test_output_to_missing_directory_is_a_clear_error(target, tmp_path):
+    result = run(str(target), "--output", str(tmp_path / "no_such_dir" / "r.json"))
+    assert result.exit_code == 2
+    assert "cannot write report" in result.stderr
+
+
+def test_max_findings_limits_console_output_only(target):
+    out = run(str(target), "--max-findings", "1").stdout
+    assert out.count("[") == 1 and "... and 2 more finding(s) not shown" in out
+    assert "3 finding(s)" in out
+    import json
+
+    doc = json.loads(run(str(target), "--format", "json", "--max-findings", "1").stdout)
+    assert len(doc["findings"]) == 3  # machine formats are never truncated

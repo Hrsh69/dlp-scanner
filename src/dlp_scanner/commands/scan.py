@@ -1,5 +1,7 @@
 """The ``dlp-scan scan`` command."""
 
+import os
+import sys
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -8,8 +10,8 @@ import typer
 
 from dlp_scanner.config import CONFIG_FILENAME, ConfigError, ScanSettings, load_settings
 from dlp_scanner.engine import Engine
-from dlp_scanner.models import SEVERITIES, Finding, ScanResult
-from dlp_scanner.redaction import mask_value
+from dlp_scanner.models import Finding
+from dlp_scanner.reporters import render
 from dlp_scanner.scanners.file_scanner import FileScanner
 from dlp_scanner.scoring import severity_rank
 
@@ -25,34 +27,16 @@ class FailOn(StrEnum):
     none = "none"
 
 
+class ReportFormat(StrEnum):
+    console = "console"
+    json = "json"
+    csv = "csv"
+    sarif = "sarif"
+
+
 def _fail(message: str) -> typer.Exit:
     typer.echo(f"error: {message}", err=True)
     return typer.Exit(EXIT_USAGE)
-
-
-def _render(result: ScanResult) -> None:
-    findings = sorted(
-        result.findings,
-        key=lambda f: (f.location.uri, f.location.line or 0, f.location.column or 0),
-    )
-    for f in findings:
-        loc = f.location
-        typer.echo(
-            f"[{f.severity.upper():8}] {loc.uri}:{loc.line}:{loc.column}  "
-            f"{f.match.rule_name} ({f.match.rule_id})  "
-            f"score={f.match.score:.2f}  {mask_value(f.match.matched_text)}"
-        )
-    skipped = ", ".join(f"{k}: {v}" for k, v in sorted(result.skipped.items()))
-    typer.echo(
-        f"\nScanned {result.files_scanned} file(s)"
-        + (f"; skipped {sum(result.skipped.values())} ({skipped})" if skipped else "")
-    )
-    if not findings:
-        typer.echo("No findings.")
-        return
-    counts = {s: sum(1 for f in findings if f.severity == s) for s in SEVERITIES}
-    breakdown = ", ".join(f"{s} {counts[s]}" for s in reversed(SEVERITIES) if counts[s])
-    typer.echo(f"{len(findings)} finding(s): {breakdown}")
 
 
 def _should_fail(findings: list[Finding], fail_on: FailOn) -> bool:
@@ -60,6 +44,17 @@ def _should_fail(findings: list[Finding], fail_on: FailOn) -> bool:
         return False
     threshold = severity_rank(fail_on.value)
     return any(severity_rank(f.severity) >= threshold for f in findings)
+
+
+def _write_report(path: Path, text: str) -> None:
+    """Write with mode 0600: a report maps out where sensitive data lives."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+
+
+def _stdout_supports_color() -> bool:
+    return sys.stdout.isatty() and "NO_COLOR" not in os.environ
 
 
 def scan_command(
@@ -85,6 +80,27 @@ def scan_command(
         FailOn,
         typer.Option(help="Exit 1 if any finding is at/above this severity."),
     ] = FailOn.medium,
+    fmt: Annotated[
+        ReportFormat,
+        typer.Option("--format", "-f", help="Report format."),
+    ] = ReportFormat.console,
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output",
+            "-o",
+            dir_okay=False,
+            help="Write the report to this file (mode 0600) instead of stdout.",
+        ),
+    ] = None,
+    max_findings: Annotated[
+        int,
+        typer.Option(
+            min=0,
+            help="Console format only: findings to print (0 = all). "
+            "Summary counts always cover every finding.",
+        ),
+    ] = 200,
 ) -> None:
     """Scan a file or directory for sensitive data. Values are always masked."""
     # Config is read from the working directory only, never from the scanned
@@ -110,6 +126,22 @@ def scan_command(
         max_file_bytes=settings.max_file_bytes,
     )
     result = scanner.scan(path)
-    _render(result)
+
+    if output is None:
+        text = render(
+            fmt.value, result, max_findings=max_findings, color=_stdout_supports_color()
+        )
+        typer.echo(text, nl=False)
+    else:
+        try:
+            _write_report(output, render(fmt.value, result, max_findings=max_findings))
+        except OSError as exc:
+            raise _fail(
+                f"cannot write report to {output}: {exc.strerror or exc}"
+            ) from exc
+        typer.echo(
+            f"Report written to {output} ({len(result.findings)} finding(s))", err=True
+        )
+
     if _should_fail(result.findings, fail_on):
         raise typer.Exit(EXIT_FINDINGS)
